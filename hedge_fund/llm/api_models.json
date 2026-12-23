@@ -20,6 +20,11 @@
     "provider": "OpenAI"
   },
   {
+    "display_name": "GPT-4o mini",
+    "model_name": "gpt-4o-mini",
+    "provider": "OpenAI"
+  },
+  {
     "display_name": "Jev",
     "model_name": "jev-1.13.0",
     "provider": "TypeSafe"
