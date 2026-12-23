@@ -36,6 +36,11 @@ svg{max-width:100%;height:auto}
 <main>
 <h1>Backtest viewer <span class="zh">回测查看器</span></h1>
 <p class="note">Local only (127.0.0.1). Reads result JSON from <code>~/.hedge-fund/research/</code>. Educational software, not investment advice. <span class="zh">仅本地运行，读取 research 目录的回测结果；非投资建议。</span></p>
+<div class="card"><h2 style="margin-top:0">单股大师评价</h2>
+<p class="note">输入股票代码，收集当前数据，5 位大师 + PEAD 各自评价，给出综合结论和估值区间。用你本机环境里的 Key（启动 aihf web 前先 export）。非投资建议。</p>
+<input id="ticker" placeholder="如 AAPL" style="font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:9px;text-transform:uppercase">
+<button id="analyzeBtn">评价</button>
+<div id="analyzeOut"></div></div>
 <div id="app"><p class="note">Loading…</p></div>
 </main>
 <script>
@@ -161,6 +166,51 @@ async function loadList(){
     });
   }catch(e){ app.innerHTML=`<div class="card">Failed to load runs: ${esc(e.message)}</div>`; }
 }
+
+const fmt2=x=>x==null||isNaN(x)?"–":"$"+Number(x).toFixed(2);
+const pc1=x=>x==null||isNaN(x)?"–":(x*100).toFixed(1)+"%";
+async function analyze(){
+  const t=$("#ticker").value.trim().toUpperCase(), out=$("#analyzeOut");
+  if(!t){out.innerHTML='<p class="note">先输入股票代码。</p>';return;}
+  out.innerHTML='<p class="note">收集数据、大师评价中…（约 10–60 秒）</p>';
+  try{
+    const r=await fetch("/api/analyze?ticker="+encodeURIComponent(t));
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||r.status);
+    const c=d.composite, v=d.valuation, z=v.zone, dt=d.data;
+    const cards=d.masters.map(m=>{
+      const lab=m.value==null?"弃权":m.value>0.1?"看多":m.value<-0.1?"看空":"中性";
+      return `<div class="card" style="margin:8px 0"><strong>${esc(m.label)}</strong> <span class="note">${esc(m.style)}</span>
+      <span class="${cls(m.value)}" style="float:right"><strong>${lab}${m.value==null?"":" "+m.value.toFixed(2)}</strong></span>
+      <p style="margin:8px 0 0">${esc(m.reasoning)}</p></div>`;}).join("");
+    const anchors=Object.entries(v.anchors||{}).map(([k,val])=>`<tr><td>${esc(k)}</td><td>${fmt2(val)}</td></tr>`).join("");
+    out.innerHTML=`
+    <h3>${esc(d.ticker)} ${esc(d.company||"")} <span class="note">${esc(d.sector||"")} · 现价 ${fmt2(d.price)}（${esc(d.price_date)}）</span></h3>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${esc(c.verdict)}</div><div class="l">综合结论（分 ${c.score==null?"–":c.score.toFixed(2)}，看多 ${c.bullish} / 看空 ${c.bearish}）</div></div>
+      <div class="kpi"><div class="v">${z?esc(z.label):"–"}</div><div class="l">估值位置${z?"（相对合理价 "+z.vs_fair_pct.toFixed(1)+"%）":""}</div></div>
+      <div class="kpi"><div class="v">${z?fmt2(z.buy_below):"–"}</div><div class="l">买入区：低于此价（P/E下四分位）</div></div>
+      <div class="kpi"><div class="v">${z?fmt2(z.fair_value):"–"}</div><div class="l">合理价（历史P/E中位数×EPS）</div></div>
+      <div class="kpi"><div class="v">${z?fmt2(z.sell_above):"–"}</div><div class="l">卖出区：高于此价（P/E上四分位）</div></div>
+    </div>
+    <p class="note">规则：${esc(c.rule)}</p>
+    <table><tr><th>当前数据</th><th>值</th></tr>
+    <tr><td>市值</td><td>${money(dt.market_cap)}</td></tr>
+    <tr><td>P/E</td><td>${dt.pe==null?"–":dt.pe.toFixed(1)}</td></tr>
+    <tr><td>毛利率 / 净利率</td><td>${pc1(dt.gross_margin)} / ${pc1(dt.net_margin)}</td></tr>
+    <tr><td>ROE</td><td>${pc1(dt.roe)}</td></tr>
+    <tr><td>EPS (TTM)</td><td>${dt.eps==null?"–":dt.eps.toFixed(2)}</td></tr>
+    <tr><td>营收增长</td><td>${pc1(dt.revenue_growth)}</td></tr>
+    <tr><td>财报期 / 披露日</td><td>${esc(dt.report_period||"–")} / ${esc(dt.filing_date||"–")}</td></tr></table>
+    ${anchors?`<h3>估值锚点（公式来源）</h3><table>${anchors}</table>
+    <p class="note">graham_number=√(22.5×EPS×每股净资产)；pe_median=历史P/E中位数×EPS；dcf_base=每股自由现金流5年DCF（增长5%、折现10%）。格雷厄姆数和DCF是保守下限参考，不计入合理价。</p>`:""}
+    <h3>大师评价</h3>${cards}
+    <p class="note">${esc(d.disclaimer)}</p>`;
+  }catch(e){ out.innerHTML=`<p class="neg">失败：${esc(e.message)}</p>`; }
+}
+$("#analyzeBtn").onclick=analyze;
+$("#ticker").addEventListener("keydown",e=>{if(e.key==="Enter")analyze();});
+
 if(window.__EMBEDDED_RUN__)renderRun(window.__EMBEDDED_RUN__);else loadList();
 </script>
 </body>

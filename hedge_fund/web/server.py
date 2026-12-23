@@ -89,6 +89,13 @@ def make_handler(research_dir: Path | None = None):
                     self._send(200, VIEWER_HTML.read_bytes(), "text/html; charset=utf-8")
                 except OSError:
                     self._json(500, {"error": "viewer page missing from package"})
+            elif parsed.path == "/api/analyze":
+                ticker = (parse_qs(parsed.query).get("ticker") or [""])[0]
+                try:
+                    from hedge_fund.web.analyze import analyze_ticker
+                    self._json(200, analyze_ticker(ticker))
+                except Exception as exc:
+                    self._json(400, {"error": str(exc)})
             elif parsed.path == "/api/runs":
                 self._json(200, {"dir": str(directory), "runs": list_runs(directory)})
             elif parsed.path == "/api/run":
