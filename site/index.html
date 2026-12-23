@@ -41,28 +41,28 @@ footer{margin-top:56px;color:var(--muted);font-size:.88rem;border-top:1px solid 
 <main>
 <h1>AI Hedge Fund — Free Data Edition</h1>
 <p class="lede">Run the open-source AI hedge fund on <strong>free data</strong>: fundamentals computed locally from SEC EDGAR filings (point-in-time by filing date), daily prices from Yahoo, earnings surprises from Nasdaq. <strong>$0 in data fees</strong> — built so students and researchers can run the full backtest and paper-trading pipeline without a data subscription.</p>
-<p class="zh">基于 virattt/ai-hedge-fund（MIT）的二次开发：免费数据源版本，学生和研究者不用买数据 API 也能跑通。</p>
+<p>A free-data derivative of virattt/ai-hedge-fund (MIT): students and researchers can run it without buying a data API.</p>
 <p class="badges"><span>SEC EDGAR point-in-time</span><span>831 tests passing</span><span>Daily / weekly / monthly</span><span>MIT</span></p>
 <p><a class="btn" href="https://github.com/Ben-Tseng/ai-hedge-fund-free">View on GitHub</a><a class="btn ghost" href="https://github.com/virattt/ai-hedge-fund">Upstream project</a></p>
 
 
-<h2>A real run, end to end <span class="zh">一次真实运行</span></h2>
-<p>Not a mockup: this is an actual backtest run locally on free data (SEC EDGAR + Yahoo/Nasdaq) with <code>gpt-4o-mini</code> as the analyst model — example fund (deep-value 60%: Graham/Buffett/Munger, weekly rebalance; earnings-drift 40%: PEAD), universe AAPL, MSFT, NVDA, GOOGL, 2025-11-03 → 2025-11-14. <span class="zh">这是用免费数据真实跑出的结果，不是演示数据。</span></p>
+<h2>A real run, end to end</h2>
+<p>Not a mockup: this is an actual backtest run locally on free data (SEC EDGAR + Yahoo/Nasdaq) with <code>gpt-4o-mini</code> as the analyst model — example fund (deep-value 60%: Graham/Buffett/Munger, weekly rebalance; earnings-drift 40%: PEAD), universe AAPL, MSFT, NVDA, GOOGL, 2025-11-03 → 2025-11-14.</p>
 <div class="kpis">
-<div class="kpi"><div class="v pos">+0.5%</div><div class="l">Fund return 基金收益</div></div>
-<div class="kpi"><div class="v neg">-1.7%</div><div class="l">SPY return 基准收益</div></div>
-<div class="kpi"><div class="v">0.2%</div><div class="l">Max drawdown 最大回撤</div></div>
-<div class="kpi"><div class="v">$27</div><div class="l">Trading cost 交易成本 (5.4 bps)</div></div>
-<div class="kpi"><div class="v">2</div><div class="l">Rebalances 调仓 · 2 orders</div></div>
-<div class="kpi"><div class="v">$100,475</div><div class="l">Final NAV 期末净值 (from $100,000)</div></div>
+<div class="kpi"><div class="v pos">+0.5%</div><div class="l">Fund return</div></div>
+<div class="kpi"><div class="v neg">-1.7%</div><div class="l">SPY return</div></div>
+<div class="kpi"><div class="v">0.2%</div><div class="l">Max drawdown</div></div>
+<div class="kpi"><div class="v">$27</div><div class="l">Trading cost (5.4 bps)</div></div>
+<div class="kpi"><div class="v">2</div><div class="l">Rebalances · 2 orders</div></div>
+<div class="kpi"><div class="v">$100,475</div><div class="l">Final NAV (from $100,000)</div></div>
 </div>
-<p class="note">10 sessions only — the reported Sharpe of 4.53 over two weeks is not statistically meaningful, and this page makes no performance claim. What it does show is the full pipeline working on $0 of data: point-in-time EDGAR fundamentals in, analyst signals, blending, risk limits, simulated fills, and a decision ledger out. <span class="zh">两周样本，夏普无统计意义；展示的是全链路跑通，不是收益承诺。</span></p>
+<p class="note">10 sessions only — the reported Sharpe of 4.53 over two weeks is not statistically meaningful, and this page makes no performance claim. What it does show is the full pipeline working on $0 of data: point-in-time EDGAR fundamentals in, analyst signals, blending, risk limits, simulated fills, and a decision ledger out.</p>
 
 <div class="card">
-<h3 style="margin-top:0">Week 2: the value analysts go bearish on everything <span class="zh">第二周集体看空</span></h3>
-<p class="note">Signals at the 2025-11-10 rebalance (-1 bearish … +1 bullish). Click a cell for the analyst's reasoning summary. <span class="zh">点格子看理由要点。</span></p>
+<h3 style="margin-top:0">Week 2: the value analysts go bearish on everything</h3>
+<p class="note">Signals at the 2025-11-10 rebalance (-1 bearish … +1 bullish). Click a cell for the analyst's reasoning summary.</p>
 <div id="heatmap"></div>
-<p class="note" style="margin:16px 0 4px">Blended convictions <span class="zh">综合信念分</span> (Graham weighted 2×) — all four negative, so the long-only deep-value sleeve held no eligible positions and the fund went to cash (<code>no_eligible_positions</code>). PEAD was 0 across the board: no earnings announcements in the window, correctly no view. Sitting in cash while SPY kept falling is where the +0.5% vs -1.7% gap came from — earnings-drift contributed +$507 of the +$488 fund P&amp;L in week 1. <span class="zh">信念分全负 → 清仓现金，躲过第二周下跌。</span></p>
+<p class="note" style="margin:16px 0 4px">Blended convictions (Graham weighted 2×) — all four negative, so the long-only deep-value sleeve held no eligible positions and the fund went to cash (<code>no_eligible_positions</code>). PEAD was 0 across the board: no earnings announcements in the window, correctly no view. Sitting in cash while SPY kept falling is where the +0.5% vs -1.7% gap came from — earnings-drift contributed +$507 of the +$488 fund P&amp;L in week 1.</p>
 <div id="convictions"></div>
 <div id="reasoning" class="card"></div>
 </div>
@@ -96,8 +96,8 @@ document.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>{
  const box=document.getElementById("reasoning");box.style.display="block";box.textContent=td.dataset.r;});
 </script>
 
-<h2>What the agents saw on 2025-11-10 <span class="zh">分析师当时看到的输入</span></h2>
-<p>Fundamentals snapshot (SEC EDGAR, TTM) as of the 2025-11-10 rebalance — the exact point-in-time input behind the signals above. Only filings public by that date are included. <span class="zh">与上方信号同日，只含当时已披露财报。</span></p>
+<h2>What the agents saw on 2025-11-10</h2>
+<p>Fundamentals snapshot (SEC EDGAR, TTM) as of the 2025-11-10 rebalance — the exact point-in-time input behind the signals above. Only filings public by that date are included.</p>
 <div class="card"><table>
 <tr><th>Ticker</th><th>Report period</th><th>Filed</th><th>Market cap</th><th>P/E</th><th>Gross margin</th><th>Net margin</th><th>ROE</th><th>EPS (TTM)</th><th>Revenue growth</th></tr>
 <tr><td><strong>AAPL</strong></td><td>2025-09-27</td><td>2025-10-31</td><td>$3.04T</td><td>27.1</td><td>46.9%</td><td>26.9%</td><td>171.4%</td><td>9.93</td><td>6.4%</td></tr>
@@ -112,7 +112,7 @@ document.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>{
 python3 -m venv .venv &amp;&amp; source .venv/bin/activate &amp;&amp; pip install -e .
 DATA_PROVIDER=free EDGAR_USER_AGENT="Your Name you@example.com" aihf</code></pre>
 <p>You still need one model API key for the investor agents (the app asks on first use). No data API key is needed in free mode. Unset <code>DATA_PROVIDER</code> to use the paid Financial Datasets source exactly as upstream — recommended for professional use.</p>
-<p>Or run the exact two-week backtest shown above from the command line — about 24 model calls. <strong>Data is free; your model provider is not</strong> — a full year at weekly cadence is roughly 430 calls, so start short. <span class="zh">数据免费，模型不免费，先跑两周。</span></p>
+<p>Or run the exact two-week backtest shown above from the command line — about 24 model calls. <strong>Data is free; your model provider is not</strong> — a full year at weekly cadence is roughly 430 calls, so start short.</p>
 <pre><code>export DATA_PROVIDER=free
 export EDGAR_USER_AGENT="Your Name you@example.com"
 export OPENAI_API_KEY=your-key-here
