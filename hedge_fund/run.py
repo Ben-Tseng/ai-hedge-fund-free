@@ -109,6 +109,10 @@ def main() -> None:
     try:
         if args.command == "backtest":
             _backtest(args, parser, console)
+        elif args.command == "web":
+            from hedge_fund.web import serve
+
+            serve(port=args.port)
         else:
             _paper(args, parser, console)
     except (FundHalted, NothingDue, LedgerError) as exc:
@@ -146,6 +150,14 @@ def _parser() -> argparse.ArgumentParser:
     backtest.add_argument("--start", help=f"first session YYYY-MM-DD (default: {BACKTEST_DAYS} days before --end)")
     backtest.add_argument("--end", help="last session YYYY-MM-DD (default: the latest completed session)")
     backtest.add_argument("--out", help="also write the result JSON to this file")
+
+    web = commands.add_parser(
+        "web", help="browse backtest results in a local web viewer",
+        description="Serve a local (127.0.0.1 only) viewer over the result JSON "
+        "in ~/.hedge-fund/research/: KPI cards, equity vs benchmark, analyst "
+        "signal heatmap with reasoning. Ctrl-C to stop.",
+    )
+    web.add_argument("--port", type=int, default=8765, help="local port (default: 8765)")
 
     paper = commands.add_parser("paper", help="deploy and advance a paper fund")
     actions = paper.add_subparsers(dest="action", required=True)

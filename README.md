@@ -31,8 +31,19 @@ Prefer the command line?
 ```bash
 export DATA_PROVIDER=free
 export EDGAR_USER_AGENT="Your Name you@example.com"   # SEC fair-access identity
-aihf backtest hedge_fund/fund/example.yaml --universe AAPL,MSFT,NVDA --start 2025-01-01 --end 2025-12-01
+export OPENAI_API_KEY=your-key-here                   # or another provider's key
+aihf --model gpt-4o-mini backtest hedge_fund/fund/example.yaml --universe AAPL,MSFT,NVDA,GOOGL --start 2025-11-03 --end 2025-11-14
 ```
+
+Start with a short window like the two weeks above (~24 model calls with the example fund). **Data is free; your model provider is not** — a full year at weekly cadence is roughly 430 LLM calls. Re-runs of the same window hit the local prompt cache and do not re-bill.
+
+### Browse results in a local web viewer
+
+```bash
+aihf web            # http://127.0.0.1:8765  (--port to change)
+```
+
+Reads the result JSON in `~/.hedge-fund/research/` and renders each run as KPI cards, an equity-vs-benchmark curve, and an analyst signal heatmap with click-through reasoning — no more scrolling raw JSON. Localhost only, standard library only, no login: it is a viewer for your own runs, nothing is exposed to the network.
 
 ## How it works
 

@@ -9,7 +9,8 @@ homepage = "https://github.com/virattt/ai-hedge-fund"
 repository = "https://github.com/virattt/ai-hedge-fund"
 keywords = ["ai", "hedge-fund", "trading", "llm", "backtesting", "agents"]
 packages = [
-    { include = "hedge_fund", from = "." }
+    { include = "hedge_fund", from = "." },
+    { include = "hedge_fund/web/viewer.html", from = "." },
 ]
 exclude = [
     "hedge_fund/**/test_*.py",

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-hedge-fund-free — backtest viewer</title>
+<style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--bg:#f8fafc;--pos:#15803d;--neg:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+main{max-width:980px;margin:0 auto;padding:36px 20px 64px}
+h1{font-size:1.7rem;margin:0 0 6px}h2{font-size:1.15rem;margin:34px 0 10px}
+.zh{color:var(--muted);font-size:.92em}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-size:1.45rem;font-weight:700}.kpi .l{color:var(--muted);font-size:.82rem}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--muted)}
+.heat td.cell{text-align:center;cursor:pointer;font-weight:600;border:2px solid #fff;border-radius:8px;min-width:92px}
+.heat td.cell:hover{outline:2px solid var(--accent)}
+.bar-row{display:grid;grid-template-columns:70px 1fr 70px;gap:10px;align-items:center;margin:6px 0;font-size:.92rem}
+.bar-track{position:relative;height:18px;background:#f1f5f9;border-radius:6px}
+.bar-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#94a3b8}
+.bar-fill{position:absolute;top:2px;bottom:2px;border-radius:4px}
+button,select{font:inherit;padding:7px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.run-item{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.run-item:hover{background:#f8fafc}
+.note{color:var(--muted);font-size:.9rem}
+#reasoning{white-space:pre-wrap}
+svg{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Backtest viewer <span class="zh">回测查看器</span></h1>
+<p class="note">Local only (127.0.0.1). Reads result JSON from <code>~/.hedge-fund/research/</code>. Educational software, not investment advice. <span class="zh">仅本地运行，读取 research 目录的回测结果；非投资建议。</span></p>
+<div id="app"><p class="note">Loading…</p></div>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=(x,d=1)=>x==null||isNaN(x)?"–":(x>=0?"+":"")+(x*100).toFixed(d)+"%";
+const money=x=>x==null||isNaN(x)?"–":"$"+Number(x).toLocaleString("en-US",{maximumFractionDigits:0});
+const cls=x=>x>0?"pos":x<0?"neg":"";
+
+function heatColor(v){
+  if(v==null||isNaN(v))return"#f1f5f9";
+  const a=Math.min(Math.abs(v),1)*0.75+0.08;
+  return v>=0?`rgba(21,128,61,${a})`:`rgba(185,28,28,${a})`;
+}
+function equitySvg(run){
+  const nav=run.nav||[], bench=run.benchmark_nav||[], dates=run.dates||[];
+  if(nav.length<2)return"";
+  const W=900,H=280,P=44;
+  const all=nav.concat(bench.length?bench:[]);
+  let lo=Math.min(...all),hi=Math.max(...all); if(lo===hi){lo*=0.99;hi*=1.01;}
+  const X=i=>P+i*(W-2*P)/(nav.length-1), Y=v=>H-P-(v-lo)*(H-2*P)/(hi-lo);
+  const line=a=>a.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join(" ");
+  return `<div class="card"><h2 style="margin-top:0">Equity vs ${esc(run.benchmark||"benchmark")} <span class="zh">净值曲线</span></h2>
+  <svg viewBox="0 0 ${W} ${H}" role="img">
+  <line x1="${P}" y1="${Y(run.capital||nav[0])}" x2="${W-P}" y2="${Y(run.capital||nav[0])}" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  ${bench.length?`<path d="${line(bench)}" fill="none" stroke="#94a3b8" stroke-width="2"/>`:""}
+  <path d="${line(nav)}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="${P}" y="${H-12}" font-size="12" fill="#64748b">${esc(dates[0]||"")}</text>
+  <text x="${W-P}" y="${H-12}" font-size="12" fill="#64748b" text-anchor="end">${esc(dates[dates.length-1]||"")}</text>
+  <text x="${P}" y="18" font-size="12" fill="#2563eb">■ fund</text>
+  <text x="${P+70}" y="18" font-size="12" fill="#94a3b8">■ ${esc(run.benchmark||"benchmark")}</text>
+  </svg></div>`;
+}
+function decisionsOf(run){
+  return (run.records||[]).filter(r=>r&&r.decision).map(r=>({session:r.session,decision:r.decision}));
+}
+function renderDecision(run,idx){
+  const ds=decisionsOf(run); if(!ds.length)return"";
+  const {session,decision}=ds[Math.min(idx,ds.length-1)];
+  const tickers=run.universe&&run.universe.length?run.universe:Object.keys(decision.final_weights||{});
+  let html=`<div class="card"><h2 style="margin-top:0">Analyst signals <span class="zh">分析师信号</span></h2>
+  <p class="note">Decision at ${esc(session||decision.as_of||"")} · click a cell for reasoning · 点格子看理由</p>`;
+  if(ds.length>1){
+    html+=`<p><select id="decSel">${ds.map((d,i)=>`<option value="${i}"${i===idx?" selected":""}>${esc(d.session||("decision "+(i+1)))}</option>`).join("")}</select></p>`;
+  }
+  for(const st of decision.strategies||[]){
+    const models=[...new Set((st.signals||[]).map(s=>s.model_name))];
+    html+=`<h3>${esc(st.name)} <span class="zh">权重 slice</span> ${st.slice!=null?(st.slice*100).toFixed(0)+"%":""}</h3>
+    <table class="heat"><tr><th>Analyst</th>${tickers.map(t=>`<th>${esc(t)}</th>`).join("")}</tr>`;
+    for(const m of models){
+      html+=`<tr><td><strong>${esc(m)}</strong></td>`;
+      for(const t of tickers){
+        const s=(st.signals||[]).find(x=>x.model_name===m&&x.ticker===t);
+        const v=s?s.value:null;
+        html+=`<td class="cell" style="background:${heatColor(v)};color:${v!=null&&Math.abs(v)>0.45?"#fff":"inherit"}" data-reason="${esc(s&&s.reasoning?s.reasoning:"(no reasoning recorded)")}">${v==null?"–":(v>=0?"+":"")+v.toFixed(2)}</td>`;
+      }
+      html+="</tr>";
+    }
+    html+="</table>";
+    const conv=st.convictions||{};
+    if(Object.keys(conv).length){
+      html+=`<p class="note" style="margin:14px 0 4px">Convictions <span class="zh">综合信念分</span>${st.flat_reason?` · flat: <code>${esc(st.flat_reason)}</code>`:""}</p>`;
+      for(const t of tickers){
+        const v=conv[t]??0, w=Math.min(Math.abs(v),1)*50;
+        html+=`<div class="bar-row"><span><strong>${esc(t)}</strong></span><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="background:${v>=0?"#15803d":"#b91c1c"};${v>=0?`left:50%;width:${w}%`:`right:50%;width:${w}%`}"></div></div><span class="${cls(v)}">${v>=0?"+":""}${v.toFixed(2)}</span></div>`;
+      }
+    }
+  }
+  const fw=decision.final_weights||{};
+  html+=`<p class="note" style="margin-top:14px">Final weights <span class="zh">最终仓位</span>: ${tickers.map(t=>`${esc(t)} ${((fw[t]||0)*100).toFixed(1)}%`).join(" · ")||"–"}</p>
+  <div id="reasoning" class="card" style="display:none;background:#f8fafc"></div></div>`;
+  return html;
+}
+function renderRun(run){
+  const m=run.metrics||{};
+  const kpi=(v,l,c="")=>`<div class="kpi"><div class="v ${c}">${v}</div><div class="l">${l}</div></div>`;
+  $("#app").innerHTML=`
+  <p><button id="back">← All runs 返回列表</button></p>
+  <h2 style="margin-top:8px">${esc(run.fund||"backtest")} · ${esc(run.start||"")} → ${esc(run.end||"")}</h2>
+  <p class="note">Universe: ${esc((run.universe||[]).join(", "))} · ${esc(run.rebalance||"")} rebalance vs ${esc(run.benchmark||"")} · capital ${money(run.capital)}</p>
+  <div class="kpis">
+    ${kpi(pct(m.total_return_pct),"Fund return 基金收益",cls(m.total_return_pct))}
+    ${kpi(pct(m.benchmark_return_pct),esc(run.benchmark||"Benchmark")+" return 基准收益",cls(m.benchmark_return_pct))}
+    ${kpi(m.max_drawdown_pct==null?"–":(m.max_drawdown_pct*100).toFixed(1)+"%","Max drawdown 最大回撤")}
+    ${kpi(money(m.trading_cost),"Trading cost 交易成本")}
+    ${kpi(m.n_cycles??"–","Rebalances 调仓次数")}
+    ${kpi(m.n_orders??"–","Orders 订单数")}
+  </div>
+  ${equitySvg(run)}
+  <div id="decision">${renderDecision(run,decisionsOf(run).length-1)}</div>
+  <p class="note">Sharpe ${m.sharpe_ratio==null?"–":m.sharpe_ratio.toFixed(2)} — treat short-window Sharpe as not statistically meaningful. <span class="zh">短窗口夏普无统计意义。</span> Backtests do not predict future returns.</p>`;
+  $("#back").onclick=loadList;
+  const sel=$("#decSel");
+  if(sel)sel.onchange=()=>{ $("#decision").innerHTML=renderDecision(run,+sel.value); wireCells(run); };
+  wireCells(run);
+}
+function wireCells(run){
+  document.querySelectorAll("td.cell").forEach(td=>td.onclick=()=>{
+    const box=$("#reasoning"); if(!box)return;
+    box.style.display="block"; box.textContent=td.dataset.reason||"";
+    box.scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+  const sel=$("#decSel");
+  if(sel)sel.onchange=()=>{ $("#decision").innerHTML=renderDecision(run,+sel.value); wireCells(run); };
+}
+async function loadList(){
+  const app=$("#app"); app.innerHTML='<p class="note">Loading…</p>';
+  try{
+    const r=await fetch("/api/runs"); const data=await r.json();
+    if(!data.runs||!data.runs.length){
+      app.innerHTML=`<div class="card"><p>No backtest results found in <code>${esc(data.dir||"~/.hedge-fund/research")}</code>.</p>
+      <p class="note">Run one first, e.g. <code>aihf --model gpt-4o-mini backtest hedge_fund/fund/example.yaml --universe AAPL,MSFT,NVDA,GOOGL --start 2025-11-03 --end 2025-11-14</code>, then refresh. <span class="zh">先跑一次回测再刷新。</span></p></div>`;
+      return;
+    }
+    app.innerHTML=`<div class="card"><h2 style="margin-top:0">Backtest runs <span class="zh">回测记录</span></h2>`+
+      data.runs.map(run=>`<div class="run-item" data-name="${esc(run.file)}"><span><strong>${esc(run.fund||run.file)}</strong><br><span class="note">${esc(run.start||"")} → ${esc(run.end||"")} · ${esc((run.universe||[]).join(", "))}</span></span><span class="${cls(run.total_return_pct)}"><strong>${pct(run.total_return_pct)}</strong></span></div>`).join("")+"</div>";
+    document.querySelectorAll(".run-item").forEach(el=>el.onclick=async()=>{
+      app.innerHTML='<p class="note">Loading…</p>';
+      const r=await fetch("/api/run?name="+encodeURIComponent(el.dataset.name));
+      if(!r.ok){app.innerHTML=`<div class="card">Could not load that run (${r.status}).</div>`;return;}
+      renderRun(await r.json());
+    });
+  }catch(e){ app.innerHTML=`<div class="card">Failed to load runs: ${esc(e.message)}</div>`; }
+}
+if(window.__EMBEDDED_RUN__)renderRun(window.__EMBEDDED_RUN__);else loadList();
+</script>
+</body>
+</html>
